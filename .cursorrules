@@ -1,0 +1,301 @@
+# Stackr - Gaming Matchmaking App
+# Molecular Structure (Atomic Design) Rules
+
+## Project Context
+- **App Name**: Stackr
+- **Purpose**: Gaming matchmaking platform where players find teammates for games (Valorant, PUBG, Fortnite, etc.)
+- **Tech Stack**: React 19, TypeScript, Vite, Tailwind CSS, shadcn/ui, Zustand (state management)
+
+## File Structure - Molecular Architecture
+
+### Component Hierarchy (Atomic Design)
+```
+src/
+├── components/
+│   ├── atoms/           # Basic building blocks (buttons, inputs, labels, icons)
+│   ├── molecules/       # Simple component combinations (form fields, search bars, cards)
+│   ├── organisms/       # Complex UI sections (headers, game lobbies, player lists)
+│   ├── templates/       # Page-level layouts (auth layout, dashboard layout)
+│   └── ui/              # shadcn/ui components (from shadcn)
+├── features/            # Feature-based modules (game matching, profiles, etc.)
+│   ├── matching/
+│   ├── profiles/
+│   ├── lobbies/
+│   └── [feature-name]/
+│       ├── components/  # Feature-specific components (atoms/molecules/organisms)
+│       ├── hooks/       # Feature-specific hooks
+│       ├── stores/      # Zustand stores for this feature
+│       └── types.ts     # Feature-specific types
+├── stores/              # Global Zustand stores
+├── hooks/               # Global/shared hooks
+├── lib/                 # Utilities, helpers, configs
+├── types/               # Global TypeScript types
+├── pages/               # Route components (pages)
+└── routes/              # Route definitions
+```
+
+## Component Organization Rules
+
+### 1. Atoms (`components/atoms/`)
+- **Purpose**: Smallest, most basic UI elements
+- **Examples**: Button, Input, Label, Icon, Badge, Avatar
+- **Rules**:
+  - Single responsibility
+  - No business logic
+  - Reusable across the app
+  - Props should be simple (primitives, basic objects)
+  - File naming: PascalCase (e.g., `Button.tsx`, `GameIcon.tsx`)
+
+### 2. Molecules (`components/molecules/`)
+- **Purpose**: Combinations of atoms that form simple UI patterns
+- **Examples**: SearchBar, FormField, GameCard, PlayerBadge, FilterGroup
+- **Rules**:
+  - Composed of 2+ atoms
+  - May have simple local state (useState)
+  - No API calls directly (pass callbacks as props)
+  - File naming: PascalCase (e.g., `SearchBar.tsx`, `GameCard.tsx`)
+
+### 3. Organisms (`components/organisms/`)
+- **Purpose**: Complex UI sections combining molecules and atoms
+- **Examples**: GameLobby, PlayerList, MatchmakingQueue, ProfileHeader
+- **Rules**:
+  - Can use hooks (including Zustand stores)
+  - Can make API calls
+  - Can have complex state management
+  - File naming: PascalCase (e.g., `GameLobby.tsx`, `PlayerList.tsx`)
+
+### 4. Templates (`components/templates/`)
+- **Purpose**: Page layout structures
+- **Examples**: AuthLayout, DashboardLayout, GameLayout
+- **Rules**:
+  - Define page structure/skeleton
+  - Accept children or slots
+  - No business logic
+  - File naming: PascalCase with "Layout" suffix (e.g., `AuthLayout.tsx`)
+
+### 5. Pages (`pages/`)
+- **Purpose**: Route-level components that compose templates and organisms
+- **Examples**: HomePage, MatchmakingPage, ProfilePage, GameLobbyPage
+- **Rules**:
+  - Use React Router for navigation
+  - Compose templates + organisms
+  - Handle route-specific logic
+  - File naming: PascalCase with "Page" suffix (e.g., `HomePage.tsx`)
+
+## Feature-Based Organization
+
+### Feature Structure
+Each feature should be self-contained:
+```
+features/[feature-name]/
+├── components/          # Feature-specific components (follow atomic structure)
+│   ├── atoms/
+│   ├── molecules/
+│   └── organisms/
+├── hooks/               # Feature-specific hooks (e.g., useMatchmaking.ts)
+├── stores/             # Zustand stores for this feature (e.g., useMatchmakingStore.ts)
+├── types.ts            # Feature-specific TypeScript types
+├── api.ts              # Feature-specific API calls (if needed)
+└── index.ts            # Public exports from this feature
+```
+
+## State Management with Zustand
+
+### Store Organization
+- **Global stores**: `src/stores/` (e.g., `useAuthStore.ts`, `useAppStore.ts`)
+- **Feature stores**: `src/features/[feature]/stores/` (e.g., `useMatchmakingStore.ts`)
+
+### Zustand Patterns
+```typescript
+// Store naming: use[Feature]Store.ts
+// Example: src/stores/useAuthStore.ts
+import { create } from 'zustand';
+
+interface AuthState {
+  user: User | null;
+  isAuthenticated: boolean;
+  login: (credentials: LoginCredentials) => Promise<void>;
+  logout: () => void;
+}
+
+export const useAuthStore = create<AuthState>((set) => ({
+  user: null,
+  isAuthenticated: false,
+  login: async (credentials) => {
+    // Implementation
+  },
+  logout: () => set({ user: null, isAuthenticated: false }),
+}));
+```
+
+### Store Rules
+- One store per feature/domain
+- Use TypeScript interfaces for state
+- Keep stores focused and cohesive
+- Use selectors for derived state
+- Prefer feature stores over global stores when possible
+
+## TypeScript Conventions
+
+### Type Organization
+- **Global types**: `src/types/` (e.g., `User.ts`, `Game.ts`, `common.ts`)
+- **Feature types**: `src/features/[feature]/types.ts`
+- **Component props**: Define in the same file or `types.ts` if shared
+
+### Naming Conventions
+- Types/Interfaces: PascalCase (e.g., `User`, `GameLobby`, `MatchmakingState`)
+- Props interfaces: `[ComponentName]Props` (e.g., `ButtonProps`, `GameCardProps`)
+- Store interfaces: `[Feature]State` (e.g., `AuthState`, `MatchmakingState`)
+
+## Import/Export Rules
+
+### Import Order
+1. React and React-related imports
+2. Third-party libraries
+3. Internal components (atoms → molecules → organisms)
+4. Hooks
+5. Stores (Zustand)
+6. Types
+7. Utils/helpers
+8. Styles (relative imports last)
+
+### Export Patterns
+- **Default exports**: Only for pages and main component files
+- **Named exports**: For all other components, hooks, stores, types
+- **Barrel exports**: Use `index.ts` files for feature exports
+
+## Component Creation Guidelines
+
+### When creating a new component:
+1. **Determine level**: Atom, Molecule, Organism, Template, or Page?
+2. **Choose location**: 
+   - Shared component → `components/[level]/`
+   - Feature-specific → `features/[feature]/components/[level]/`
+3. **File structure**:
+   ```typescript
+   // Component file structure
+   import { ... } from '...';
+   
+   interface ComponentNameProps {
+     // Props definition
+   }
+   
+   export const ComponentName = ({ ...props }: ComponentNameProps) => {
+     // Component logic
+     return (
+       // JSX
+     );
+   };
+   ```
+
+### Component Rules
+- Use TypeScript for all components
+- Use functional components with hooks
+- Keep components focused and single-purpose
+- Extract complex logic to custom hooks
+- Use Zustand for shared state, useState for local state
+- Prefer composition over inheritance
+
+## Stackr-Specific Patterns
+
+### Game-Related Components
+- **Game types**: Define in `src/types/Game.ts`
+- **Game icons/logos**: Use in atoms (e.g., `GameIcon` atom)
+- **Game cards**: Molecules (e.g., `GameCard` molecule)
+- **Game lobbies**: Organisms (e.g., `GameLobby` organism)
+
+### Matchmaking Features
+- **Matching logic**: Feature in `features/matching/`
+- **Player profiles**: Feature in `features/profiles/`
+- **Lobby management**: Feature in `features/lobbies/`
+
+## Code Quality Rules
+
+### General
+- Use TypeScript strictly (no `any` types)
+- Follow React best practices (keys, hooks rules, etc.)
+- Use Tailwind CSS for styling (utility-first)
+- Use shadcn/ui components from `components/ui/`
+- Keep components small and focused (< 300 lines)
+- Extract complex logic to hooks or utilities
+
+### Performance
+- Use React.memo for expensive components
+- Use useMemo/useCallback when appropriate
+- Lazy load routes with React.lazy
+- Optimize Zustand selectors
+
+### Testing (when applicable)
+- Test atoms and molecules in isolation
+- Test organisms with mocked dependencies
+- Test stores independently
+
+## File Naming Conventions
+- **Components**: PascalCase (e.g., `GameCard.tsx`, `PlayerList.tsx`)
+- **Hooks**: camelCase with "use" prefix (e.g., `useMatchmaking.ts`, `useGameData.ts`)
+- **Stores**: camelCase with "use" prefix and "Store" suffix (e.g., `useAuthStore.ts`)
+- **Types**: PascalCase (e.g., `User.ts`, `Game.ts`)
+- **Utils**: camelCase (e.g., `formatDate.ts`, `validateGame.ts`)
+- **Pages**: PascalCase with "Page" suffix (e.g., `HomePage.tsx`)
+
+## Path Aliases
+Use these aliases (configured in tsconfig.json):
+- `@/components` → `src/components`
+- `@/features` → `src/features`
+- `@/hooks` → `src/hooks`
+- `@/stores` → `src/stores`
+- `@/lib` → `src/lib`
+- `@/types` → `src/types`
+- `@/pages` → `src/pages`
+
+## Example Component Structure
+
+### Atom Example
+```typescript
+// src/components/atoms/GameIcon.tsx
+import { Game } from '@/types/Game';
+
+interface GameIconProps {
+  game: Game;
+  size?: 'sm' | 'md' | 'lg';
+}
+
+export const GameIcon = ({ game, size = 'md' }: GameIconProps) => {
+  // Implementation
+};
+```
+
+### Molecule Example
+```typescript
+// src/components/molecules/GameCard.tsx
+import { GameIcon } from '@/components/atoms/GameIcon';
+import { Button } from '@/components/ui/button';
+import { Game } from '@/types/Game';
+
+interface GameCardProps {
+  game: Game;
+  onJoin?: (game: Game) => void;
+}
+
+export const GameCard = ({ game, onJoin }: GameCardProps) => {
+  // Implementation
+};
+```
+
+### Organism Example
+```typescript
+// src/components/organisms/GameLobby.tsx
+import { useMatchmakingStore } from '@/features/matching/stores/useMatchmakingStore';
+import { GameCard } from '@/components/molecules/GameCard';
+
+export const GameLobby = () => {
+  const { games, joinGame } = useMatchmakingStore();
+  // Implementation
+};
+```
+
+## When to Break Rules
+- Only break these rules when there's a clear, justified reason
+- Document exceptions in code comments
+- Consider refactoring if a component grows beyond its intended level
+
