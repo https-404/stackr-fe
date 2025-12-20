@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Mail, Lock } from 'lucide-react';
+import { Mail, Lock, AlertCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { AuthFormField } from '@/components/molecules/AuthFormField';
@@ -10,12 +10,16 @@ interface SignUpFormProps {
   onSwitchToSignIn?: () => void;
   onGoogleSignUp?: () => void;
   onEmailSignUp?: (email: string, password: string) => void;
+  isLoading?: boolean;
+  error?: string | null;
 }
 
 export const SignUpForm = ({
   onSwitchToSignIn,
   onGoogleSignUp,
   onEmailSignUp,
+  isLoading = false,
+  error: apiError,
 }: SignUpFormProps) => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -23,7 +27,6 @@ export const SignUpForm = ({
     email?: string;
     password?: string;
   }>({});
-  const [isLoading, setIsLoading] = useState(false);
 
   const validate = () => {
     const newErrors: {
@@ -51,18 +54,21 @@ export const SignUpForm = ({
     e.preventDefault();
     if (!validate()) return;
 
-    setIsLoading(true);
     try {
       await onEmailSignUp?.(email, password);
     } catch (error) {
       console.error('Sign up error:', error);
-    } finally {
-      setIsLoading(false);
     }
   };
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
+      {apiError && (
+        <div className="flex items-center gap-2 p-3 rounded-lg bg-destructive/10 border border-destructive/20 text-destructive text-sm animate-in fade-in">
+          <AlertCircle className="h-4 w-4 flex-shrink-0" />
+          <span>{apiError}</span>
+        </div>
+      )}
       <div className="space-y-4">
         <AuthFormField
           label="Email"
