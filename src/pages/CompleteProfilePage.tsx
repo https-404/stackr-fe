@@ -62,8 +62,8 @@ export const CompleteProfilePage = () => {
         avatar: data.avatar,
       });
 
-      // Redirect to dashboard after successful update
-      navigate('/dashboard');
+      // Redirect to games selection after successful profile update
+      navigate('/select-games');
     } catch (error) {
       const errorMessage =
         error instanceof Error ? error.message : 'Failed to update profile';

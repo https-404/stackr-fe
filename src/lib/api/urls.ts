@@ -8,5 +8,9 @@ export const urls = {
     me: `${BASE_URL}/iam/me`,
     profile: `${BASE_URL}/iam/profile`,
   },
+  games: {
+    list: `${BASE_URL}/games`,
+    myGames: `${BASE_URL}/games/my-games`,
+  },
 } as const;
 
